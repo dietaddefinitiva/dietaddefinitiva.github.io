@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Sorteo Cambio DDefinitivo</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    background: #fafafa;
+    color: #111;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* 🔥 BASELINE GLOBAL */
+.container {
+    width: calc(100% - 80px);
+    height: calc(100vh - 80px);
+    margin: 40px auto;
+    display: flex;
+    gap: 36px;
+    align-items: flex-start; /* 🔥 CLAVE: ambos bloques arriba */
+}
+
+/* IZQUIERDA */
+.left {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+
+.card {
+    width: 100%;
+    max-width: 560px;
+    background: #fff;
+    border: 1px solid #111;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.08);
+    display: flex;
+    flex-direction: column;
+}
+
+#count {
+    font-size: 20px;
+    margin-bottom: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    justify-content: center;
+}
+
+#listContainer {
+    height: 46vh; /* 🔥 un poco más compacto */
+    overflow-y: auto;
+    background: #fffdf7;
+    border: 1px solid #111;
+    border-radius: 16px;
+    padding: 12px 16px;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#listContainer.hiddenUsers {
+    opacity: 0.18;
+    filter: blur(5px);
+}
+
+.userRow {
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+.highlight {
+    background: #ffdf1f;
+    font-weight: 700;
+}
+
+/* DERECHA */
+.right {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* 🔥 LOGO PERFECTAMENTE ALINEADO */
+.logo {
+    width: 340px;
+    max-width: 80%;
+    margin: 0; /* 🔥 sin offsets */
+}
+
+/* 🔥 BLOQUE DE TEXTO SEPARADO */
+.headerBlock {
+    margin-top: 20px; /* separación controlada */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+h1 {
+    font-size: 34px;
+    margin: 6px 0;
+    text-align: center;
+}
+
+.subtitle {
+    font-size: 12px;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: #555;
+    margin-bottom: 22px;
+    text-align: center;
+}
+
+button {
+    padding: 10px 24px;
+    font-size: 14px;
+    border-radius: 999px;
+    border: 1px solid #111;
+    background: #111;
+    color: white;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+button:hover {
+    background: #ffdf1f;
+    color: #111;
+}
+
+#drawBtn {
+    background: #ffdf1f;
+    color: #111;
+    font-size: 18px;
+    padding: 14px 48px;
+}
+
+#result {
+    margin-top: 26px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46px;
+    font-weight: 800;
+}
+
+#result.rolling {
+    opacity: 0.75;
+}
+
+#fileInput {
+    display: none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- IZQUIERDA -->
+    <div class="left">
+        <div class="card">
+
+            <div id="count">Carga un archivo CSV</div>
+
+            <div class="controls">
+                <button id="loadBtn">Cargar CSV</button>
+                <button id="toggleUsersBtn">Ocultar usuarios</button>
+            </div>
+
+            <input type="file" id="fileInput" accept=".csv">
+
+            <div id="listContainer"></div>
+
+        </div>
+    </div>
+
+    <!-- DERECHA -->
+    <div class="right">
+
+        <!-- 🔥 LOGO ALINEADO EXACTO -->
+        <img src="logo-dd.png" class="logo">
+
+        <div class="headerBlock">
+            <h1>Sorteo Cambio DDefinitivo</h1>
+            <div class="subtitle">Dieta Definitiva · Desde 2014</div>
+
+            <button id="drawBtn">Sortear</button>
+
+            <div id="result"></div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+let users = [];
+let drawCount = 0;
+let usersHidden = false;
+
+function maskUsername(username) {
+    if (username.length <= 2) return username;
+    if (username.length === 3) return username[0] + '*' + username[2];
+
+    return username.slice(0,2) + '*'.repeat(username.length-3) + username.slice(-1);
+}
+
+function renderList() {
+    document.getElementById("listContainer").innerHTML =
+        users.map((u,i)=>`<div class="userRow" data-index="${i}">${maskUsername(u)}</div>`).join("");
+}
+
+function clearHighlights() {
+    document.querySelectorAll(".highlight").forEach(el=>el.classList.remove("highlight"));
+}
+
+function highlightWinner(winner) {
+    if (usersHidden) return;
+
+    const index = users.indexOf(winner);
+    if (index === -1) return;
+
+    const container = document.getElementById("listContainer");
+    const el = container.querySelector(`[data-index="${index}"]`);
+
+    if (!el) return;
+
+    clearHighlights();
+    el.classList.add("highlight");
+
+    requestAnimationFrame(()=>{
+        const target = el.offsetTop - (container.clientHeight/2) + (el.clientHeight/2);
+        container.scrollTo({ top: target, behavior: "smooth" });
+    });
+}
+
+document.getElementById("loadBtn").onclick = () => fileInput.click();
+
+document.getElementById("toggleUsersBtn").onclick = () => {
+    usersHidden = !usersHidden;
+    listContainer.classList.toggle("hiddenUsers", usersHidden);
+};
+
+fileInput.onchange = e => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+        users = ev.target.result.split('\n').slice(1).map(l=>l.trim()).filter(Boolean);
+        count.innerText = `Participantes: ${users.length}`;
+        renderList();
+        drawCount = 0;
+        result.innerText = "";
+        clearHighlights();
+    };
+    reader.readAsText(file);
+};
+
+function runDraw(cb){
+    let step=0, total=36;
+
+    function tick(){
+        result.innerText = maskUsername(users[Math.floor(Math.random()*users.length)]);
+        if(++step>=total) return cb();
+        setTimeout(tick, 40 + Math.pow(step/total,2.5)*260);
+    }
+    tick();
+}
+
+drawBtn.onclick = ()=>{
+    if(!users.length) return alert("Carga CSV");
+
+    drawCount++;
+    clearHighlights();
+
+    runDraw(()=>{
+		const w = users[Math.floor(Math.random()*users.length)];
+            result.innerText = w;
+            highlightWinner(w);
+        
+    });
+};
+</script>
+
+</body>
+</html>
